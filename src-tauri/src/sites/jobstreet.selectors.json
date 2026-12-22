@@ -1,0 +1,11 @@
+{
+  "card": "article[data-automation=\"normalJob\"]",
+  "title": "a[data-automation=\"jobTitle\"]",
+  "company": "a[data-automation=\"jobCompany\"]",
+  "location": "a[data-automation=\"jobLocation\"]",
+  "listed": "[data-automation=\"jobListingDate\"]",
+  "salary": "span[data-automation=\"jobSalary\"]",
+  "snippet": "span[data-automation=\"jobShortDescription\"]",
+  "applied": "[data-automation=\"applied-job\"]",
+  "classification": "[data-automation=\"jobClassification\"], [data-automation=\"jobSubClassification\"]"
+}

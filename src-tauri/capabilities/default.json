@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions for the cockpit window. No `remote` block: the cockpit only ever loads bundled local content, and the job sites run in the separate Chromium process where they have no IPC reach at all.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    "dialog:default"
+  ]
+}

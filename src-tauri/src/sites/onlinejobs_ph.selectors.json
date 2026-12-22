@@ -1,0 +1,11 @@
+{
+  "card": "div.jobpost-cat-box",
+  "title": "h4",
+  "type_badge": "h4 span.badge",
+  "posted": "p[data-temp-2]",
+  "salary": "dl.no-gutters dd.col",
+  "snippet": "div.desc",
+  "tag": "div.job-tag a",
+  "detail_description": "p#job-description",
+  "detail_skill": "a.card-worker-topskill"
+}

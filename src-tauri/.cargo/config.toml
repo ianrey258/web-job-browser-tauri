@@ -1,0 +1,11 @@
+# Building the same checkout from both Windows and WSL thrashes a shared
+# target/ directory: each toolchain invalidates the other's artifacts, so every
+# switch is a full rebuild. Keeping WSL on its own directory avoids that.
+#
+# WSL also sits on the 9p filesystem under /mnt/d, where cargo's many small
+# writes are roughly an order of magnitude slower than on the Linux filesystem.
+# Point CARGO_TARGET_DIR at ~/.cache to get native speed:
+#
+#   export CARGO_TARGET_DIR="$HOME/.cache/web-job-browser-target"
+#
+# Set it in your shell profile, not here, so Windows builds keep using target/.

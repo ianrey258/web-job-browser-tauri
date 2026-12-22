@@ -1,0 +1,46 @@
+# --- Dependencies ug build output ---
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/target-wsl/
+**/*.rs.bk
+
+# Gi-generate sa Tauri kada build.
+src-tauri/gen/
+
+# --- Mga sekreto ug lokal nga setting ---
+.env
+.env.*
+!.env.example
+*.local
+
+# --- Data sa app (kung masayop ug kopya sulod sa repo) ---
+#
+# Normal nga anaa ni sa %LOCALAPPDATA% o ~/.local/share, dili dinhi. Gilista
+# gihapon kay ang aksidenteng pag-kopya ani kay pag-commit ug personal nga
+# datos — ug ang pagtangtang niini human ma-push kay lisod.
+
+# Mga captured nga page: naay email, session token, ug CSRF token.
+# Ang fixture lang nga na-scrub ang angay ma-commit, ug anaa sila sa
+# src-tauri/tests/fixtures/ nga gi-track nga tinuyo.
+captures/
+*-capture.html
+
+# Chromium profile: naa diri ang tanan nimong job-site login.
+profiles/
+browser-stderr.log
+
+# Ang gipadagan nga Claude Code: naa diri ang system prompt nga adunay CV.
+scratch/
+
+# SQLite: naay job history, score, ug activity log.
+*.db
+*.db-wal
+*.db-shm
+
+# --- Editor ug OS ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
