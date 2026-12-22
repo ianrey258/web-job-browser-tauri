@@ -1,0 +1,214 @@
+name: Release
+
+# Builds installers for Windows and Linux and publishes them as a GitHub
+# release, so the download page picks them up with no edit on its side.
+#
+# A release happens when the version in src-tauri/tauri.conf.json changes.
+# Not on every push: the version is what names the tag, so a second push
+# without a bump would try to create a tag that already exists and fail.
+# Bump the version, merge to master, and the release goes out.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Release even if the tag already exists (deletes and recreates it)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    name: Should we release?
+    runs-on: ubuntu-22.04
+    outputs:
+      should_release: ${{ steps.decide.outputs.should_release }}
+      version: ${{ steps.decide.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - id: decide
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          if [ "${{ inputs.force }}" = "true" ]; then
+            echo "Forced by workflow_dispatch."
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          elif git rev-parse "v$version" >/dev/null 2>&1; then
+            echo "Tag v$version already exists — bump the version to release."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Releasing v$version."
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Summary
+        run: |
+          if [ "${{ steps.decide.outputs.should_release }}" = "true" ]; then
+            echo "### Releasing v${{ steps.decide.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### No release" >> "$GITHUB_STEP_SUMMARY"
+            echo "Tag \`v${{ steps.decide.outputs.version }}\` already exists. Bump \`version\` in \`src-tauri/tauri.conf.json\` to publish a new one." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  draft:
+    name: Create draft release
+    needs: check
+    if: needs.check.outputs.should_release == 'true'
+    runs-on: ubuntu-22.04
+    outputs:
+      release_id: ${{ steps.create.outputs.result }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: create
+        uses: actions/github-script@v8
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        with:
+          script: |
+            const tag = `v${process.env.VERSION}`;
+            const common = { owner: context.repo.owner, repo: context.repo.repo };
+
+            // A forced re-run, or a half-finished previous attempt, leaves a
+            // release in the way. Remove it rather than failing.
+            const { data: releases } = await github.rest.repos.listReleases(common);
+            const existing = releases.find((r) => r.tag_name === tag);
+            if (existing) {
+              core.info(`Removing existing release ${tag}`);
+              await github.rest.repos.deleteRelease({ ...common, release_id: existing.id });
+            }
+
+            const { data } = await github.rest.repos.createRelease({
+              ...common,
+              tag_name: tag,
+              name: `AI Job Browser ${tag}`,
+              draft: true,
+              generate_release_notes: true,
+            });
+            return data.id;
+
+  build:
+    name: Build ${{ matrix.label }}
+    needs: [check, draft]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows
+            args: ""
+          # 22.04 rather than latest: the glibc it links against sets the
+          # oldest distro the build will run on.
+          - os: ubuntu-22.04
+            label: Linux
+            args: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev \
+            librsvg2-dev pkg-config patchelf
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ${{ matrix.os }}
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm rebuild esbuild || true
+        if: matrix.os == 'ubuntu-22.04'
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          releaseId: ${{ needs.draft.outputs.release_id }}
+          args: ${{ matrix.args }}
+
+  publish:
+    name: Publish
+    needs: [check, draft, build]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/github-script@v8
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          RELEASE_ID: ${{ needs.draft.outputs.release_id }}
+        with:
+          script: |
+            const common = { owner: context.repo.owner, repo: context.repo.repo };
+            const release_id = Number(process.env.RELEASE_ID);
+
+            const { data: assets } =
+              await github.rest.repos.listReleaseAssets({ ...common, release_id });
+            const installers = assets.filter(
+              (a) => !a.name.endsWith(".sig") && !a.name.endsWith(".json"),
+            );
+
+            // Publishing a release with nothing in it would put a dead
+            // download link on the site.
+            if (installers.length === 0) {
+              core.setFailed("No installers were uploaded — leaving the release as a draft.");
+              return;
+            }
+
+            const lines = installers
+              .map((a) => `- [${a.name}](${a.browser_download_url}) — ${(a.size / 1e6).toFixed(1)} MB`)
+              .join("\n");
+
+            const { data: release } =
+              await github.rest.repos.getRelease({ ...common, release_id });
+
+            await github.rest.repos.updateRelease({
+              ...common,
+              release_id,
+              draft: false,
+              body: [
+                "## Downloads",
+                "",
+                lines,
+                "",
+                "Windows: run the `.exe` or `.msi`. Linux: the `.AppImage` runs anywhere; the `.deb` is for Debian and Ubuntu.",
+                "",
+                "You supply your own AI access (an Anthropic API key, an OpenAI-compatible endpoint, or a signed-in Claude Code) and sign in to the job sites yourself. **The app never submits an application.**",
+                "",
+                "---",
+                "",
+                release.body ?? "",
+              ].join("\n"),
+            });
+
+            core.notice(`Published v${process.env.VERSION} with ${installers.length} installers.`);
+            await core.summary
+              .addHeading(`Published v${process.env.VERSION}`)
+              .addRaw(lines)
+              .write();

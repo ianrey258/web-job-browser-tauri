@@ -531,6 +531,41 @@ tokens, CSRF tokens. Scrub them **by shape, not by key name**: a list of
 key names will always miss some. Real content survives because it contains
 spaces and punctuation.
 
+### Releases
+
+Pushing to `master` runs CI. A **release** is published when the `version`
+in `src-tauri/tauri.conf.json` changes — not on every push, because the
+version names the tag and a second push without a bump would try to create
+a tag that already exists.
+
+To ship a version:
+
+1. Bump `version` in `src-tauri/tauri.conf.json`
+2. Merge to `master`
+
+The workflow then builds installers on Windows and Linux, attaches them to
+a draft release, and publishes it with the download links in the notes. The
+[download page](https://github.com/ianrey258/web-job-browser-tauri) reads
+that release from the GitHub API, so it needs no edit.
+
+A release with no installers is **left as a draft and the run fails**,
+rather than published — an empty release would put a dead download link on
+the site.
+
+`workflow_dispatch` has a **force** option that deletes and recreates an
+existing tag, for a build that failed halfway.
+
+CI gates `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`,
+`tsc --noEmit` and `vite build`. Run them locally before pushing:
+
+```bash
+cd src-tauri && cargo fmt --all && cargo clippy --all-targets -- -D warnings && cargo test
+cd .. && pnpm exec tsc --noEmit && pnpm exec vite build
+```
+
+`rustfmt.toml` sets `use_small_heuristics = "Max"` to match the style the
+code was written in.
+
 ### Migrations
 
 Append-only. Never edit a migration that has already been applied — add a

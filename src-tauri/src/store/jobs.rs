@@ -73,13 +73,11 @@ pub async fn find_by_external_id(
     site: &str,
     external_id: &str,
 ) -> Result<Option<i64>> {
-    Ok(
-        sqlx::query_scalar("SELECT id FROM job WHERE site = ? AND external_id = ?")
-            .bind(site)
-            .bind(external_id)
-            .fetch_optional(pool)
-            .await?,
-    )
+    Ok(sqlx::query_scalar("SELECT id FROM job WHERE site = ? AND external_id = ?")
+        .bind(site)
+        .bind(external_id)
+        .fetch_optional(pool)
+        .await?)
 }
 
 /// Cache a job's full posting text.

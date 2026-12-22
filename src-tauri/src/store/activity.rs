@@ -49,12 +49,10 @@ pub async fn record<T: Serialize>(
 
 /// Newest first.
 pub async fn recent(pool: &SqlitePool, limit: i64) -> Result<Vec<Activity>> {
-    Ok(
-        sqlx::query_as::<_, Activity>("SELECT * FROM activity ORDER BY at DESC, id DESC LIMIT ?")
-            .bind(limit)
-            .fetch_all(pool)
-            .await?,
-    )
+    Ok(sqlx::query_as::<_, Activity>("SELECT * FROM activity ORDER BY at DESC, id DESC LIMIT ?")
+        .bind(limit)
+        .fetch_all(pool)
+        .await?)
 }
 
 /// Drop everything. Offered because the log accumulates and is the user's

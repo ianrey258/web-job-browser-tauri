@@ -58,8 +58,8 @@ fn classify(p: &Path) -> BrowserKind {
 fn candidates() -> Vec<(PathBuf, BrowserKind)> {
     let mut out = Vec::new();
     let pf = std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into());
-    let pf86 = std::env::var("ProgramFiles(x86)")
-        .unwrap_or_else(|_| r"C:\Program Files (x86)".into());
+    let pf86 =
+        std::env::var("ProgramFiles(x86)").unwrap_or_else(|_| r"C:\Program Files (x86)".into());
     let local = std::env::var("LOCALAPPDATA").unwrap_or_default();
 
     for root in [&pf, &pf86, &local] {
@@ -126,9 +126,7 @@ fn candidates() -> Vec<(PathBuf, BrowserKind)> {
 #[cfg(target_os = "linux")]
 fn which_on_path(name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path)
-        .map(|dir| dir.join(name))
-        .find(|candidate| candidate.is_file())
+    std::env::split_paths(&path).map(|dir| dir.join(name)).find(|candidate| candidate.is_file())
 }
 
 pub struct LaunchedBrowser {
@@ -152,9 +150,8 @@ pub async fn launch(binary: BrowserBinary, user_data_dir: &Path) -> Result<Launc
     // instead of a pipe so a chatty browser cannot fill a pipe buffer we are
     // not reading and wedge itself.
     let log_path = stderr_log_path(user_data_dir);
-    let stderr = std::fs::File::create(&log_path)
-        .map(Stdio::from)
-        .unwrap_or_else(|_| Stdio::null());
+    let stderr =
+        std::fs::File::create(&log_path).map(Stdio::from).unwrap_or_else(|_| Stdio::null());
 
     let mut child = Command::new(&binary.path)
         .arg("--remote-debugging-port=0")
@@ -190,7 +187,11 @@ pub async fn launch(binary: BrowserBinary, user_data_dir: &Path) -> Result<Launc
 ///
 /// The caller must stop the CDP instance first: Chrome takes an exclusive
 /// lock on a profile directory.
-pub async fn launch_plain(binary: &BrowserBinary, user_data_dir: &Path, url: &str) -> Result<Child> {
+pub async fn launch_plain(
+    binary: &BrowserBinary,
+    user_data_dir: &Path,
+    url: &str,
+) -> Result<Child> {
     tokio::fs::create_dir_all(user_data_dir).await?;
 
     let child = Command::new(&binary.path)
@@ -270,8 +271,15 @@ async fn exit_diagnosis(status: std::process::ExitStatus, user_data_dir: &Path) 
     }
 
     if let Ok(log) = tokio::fs::read_to_string(stderr_log_path(user_data_dir)).await {
-        let tail: String = log.trim().chars().rev().take(STDERR_TAIL).collect::<Vec<_>>()
-            .into_iter().rev().collect();
+        let tail: String = log
+            .trim()
+            .chars()
+            .rev()
+            .take(STDERR_TAIL)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
         if !tail.is_empty() {
             msg.push_str(&format!("\n\nThe browser said:\n{tail}"));
         }

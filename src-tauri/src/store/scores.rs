@@ -3,16 +3,22 @@ use crate::store::db::now;
 use crate::store::models::{Job, ScoredJob};
 use sqlx::SqlitePool;
 
-pub async fn upsert(
-    pool: &SqlitePool,
-    job_id: i64,
-    profile_id: i64,
-    score: i64,
-    reasons: &str,
-    concerns: &str,
-    model: &str,
-    fingerprint: &str,
-) -> Result<()> {
+/// One score to write.
+///
+/// A struct rather than eight positional arguments: `reasons` and
+/// `concerns` are adjacent `&str`s, so swapping them would compile cleanly
+/// and quietly file every explanation under the wrong heading.
+pub struct NewScore<'a> {
+    pub job_id: i64,
+    pub profile_id: i64,
+    pub score: i64,
+    pub reasons: &'a str,
+    pub concerns: &'a str,
+    pub model: &'a str,
+    pub fingerprint: &'a str,
+}
+
+pub async fn upsert(pool: &SqlitePool, s: NewScore<'_>) -> Result<()> {
     sqlx::query(
         "INSERT INTO job_score
            (job_id, profile_id, score, reasons, concerns, model, created_at,
@@ -26,14 +32,14 @@ pub async fn upsert(
            created_at          = excluded.created_at,
            profile_fingerprint = excluded.profile_fingerprint",
     )
-    .bind(job_id)
-    .bind(profile_id)
-    .bind(score)
-    .bind(reasons)
-    .bind(concerns)
-    .bind(model)
+    .bind(s.job_id)
+    .bind(s.profile_id)
+    .bind(s.score)
+    .bind(s.reasons)
+    .bind(s.concerns)
+    .bind(s.model)
     .bind(now())
-    .bind(fingerprint)
+    .bind(s.fingerprint)
     .execute(pool)
     .await?;
     Ok(())

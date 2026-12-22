@@ -85,10 +85,7 @@ pub async fn run(
 
     let sources = profile::sources(pool, active.id).await?;
     let system = prompts::rank_system(&sources);
-    if !sources
-        .iter()
-        .any(|s| s.extracted_text.as_deref().is_some_and(|t| !t.trim().is_empty()))
-    {
+    if !sources.iter().any(|s| s.extracted_text.as_deref().is_some_and(|t| !t.trim().is_empty())) {
         report.skipped_no_profile_text = true;
         return Ok(report);
     }
@@ -173,15 +170,8 @@ pub async fn run(
             )));
         }
 
-        report.scored += store_batch(
-            pool,
-            active.id,
-            batch,
-            &result.text,
-            &result.model,
-            &fingerprint,
-        )
-        .await?;
+        report.scored +=
+            store_batch(pool, active.id, batch, &result.text, &result.model, &fingerprint).await?;
     }
 
     Ok(report)
@@ -232,13 +222,15 @@ async fn store_batch(
         };
         scores::upsert(
             pool,
-            job.id,
-            profile_id,
-            ranking.score.clamp(0, 100),
-            &ranking.reasons,
-            &ranking.concerns,
-            model,
-            fingerprint,
+            scores::NewScore {
+                job_id: job.id,
+                profile_id,
+                score: ranking.score.clamp(0, 100),
+                reasons: &ranking.reasons,
+                concerns: &ranking.concerns,
+                model,
+                fingerprint,
+            },
         )
         .await?;
         stored += 1;

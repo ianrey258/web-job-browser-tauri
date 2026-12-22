@@ -1,7 +1,7 @@
-pub mod selectors;
 pub mod indeed;
 pub mod jobstreet;
 pub mod onlinejobs_ph;
+pub mod selectors;
 
 use crate::error::Result;
 use serde::{Deserialize, Serialize};
@@ -129,7 +129,6 @@ pub trait SiteAdapter: Send + Sync {
     fn detail_ready_selector(&self) -> Option<&'static str> {
         None
     }
-
 }
 
 /// An adapter running on stored selector repairs.
@@ -194,10 +193,7 @@ pub fn challenge_kind(html: &str) -> Option<&'static str> {
     // descriptions too ("security check" in a compliance role), and a match
     // deep in the page is far more likely to be content than a challenge.
     let head: String = html.chars().take(4_000).collect::<String>().to_ascii_lowercase();
-    CHALLENGE_MARKERS
-        .iter()
-        .find(|(needle, _)| head.contains(needle))
-        .map(|(_, label)| *label)
+    CHALLENGE_MARKERS.iter().find(|(needle, _)| head.contains(needle)).map(|(_, label)| *label)
 }
 
 /// The registrable part of a URL's host, lowercased: `ph.indeed.com` and
@@ -208,7 +204,7 @@ pub fn challenge_kind(html: &str) -> Option<&'static str> {
 /// subdomains, so comparing full hosts would reject valid captures.
 pub fn base_host(url: &str) -> Option<String> {
     let rest = url.split("://").nth(1).unwrap_or(url);
-    let host = rest.split(['/', '?', '#']).next()?.split('@').last()?;
+    let host = rest.split(['/', '?', '#']).next()?.split('@').next_back()?;
     let host = host.split(':').next()?.to_ascii_lowercase();
     if host.is_empty() {
         return None;
@@ -217,7 +213,8 @@ pub fn base_host(url: &str) -> Option<String> {
     Some(match labels.len() {
         0 | 1 => host.clone(),
         // Treat a two-part public suffix (co.uk, com.ph) as one label.
-        _ if labels.len() >= 3 && labels[labels.len() - 2].len() <= 3
+        _ if labels.len() >= 3
+            && labels[labels.len() - 2].len() <= 3
             && labels[labels.len() - 1].len() <= 3 =>
         {
             labels[labels.len() - 3..].join(".")
@@ -278,8 +275,14 @@ mod host_tests {
 
     #[test]
     fn different_sites_stay_different() {
-        assert_ne!(base_host("https://ph.jobstreet.com/jobs"), base_host("https://ph.indeed.com/jobs"));
-        assert_eq!(base_host("https://www.onlinejobs.ph/jobseekers").as_deref(), Some("onlinejobs.ph"));
+        assert_ne!(
+            base_host("https://ph.jobstreet.com/jobs"),
+            base_host("https://ph.indeed.com/jobs")
+        );
+        assert_eq!(
+            base_host("https://www.onlinejobs.ph/jobseekers").as_deref(),
+            Some("onlinejobs.ph")
+        );
     }
 
     #[test]

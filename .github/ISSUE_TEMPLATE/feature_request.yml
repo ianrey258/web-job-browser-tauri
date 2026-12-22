@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest something the app should do.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One thing this project will not add: **automatic submission of job
+        applications.** Filling and submitting forms is the largest
+        account-ban risk in the project and was deliberately left out. Drafting
+        help that stops short of submitting is in scope.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is awkward or slow today? Describe the situation, not the solution.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like instead
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried or considered
+      description: Including whether something in the app already comes close.

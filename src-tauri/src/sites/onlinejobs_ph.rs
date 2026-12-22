@@ -167,15 +167,14 @@ impl SiteAdapter for OnlineJobsPh {
 
             // The badge's class carries a stable slug ("full-time"); its text
             // is display copy ("Full Time") and is likelier to be reworded.
-            let job_type = card
-                .select(&badge_sel)
-                .next()
-                .and_then(|b| b.value().attr("class"))
-                .and_then(|c| {
-                    c.split_whitespace()
-                        .find(|c| matches!(*c, "full-time" | "part-time" | "gig" | "any"))
-                        .map(str::to_string)
-                });
+            let job_type =
+                card.select(&badge_sel).next().and_then(|b| b.value().attr("class")).and_then(
+                    |c| {
+                        c.split_whitespace()
+                            .find(|c| matches!(*c, "full-time" | "part-time" | "gig" | "any"))
+                            .map(str::to_string)
+                    },
+                );
 
             let posted_at = card
                 .select(&posted_sel)
@@ -266,19 +265,13 @@ fn direct_text(el: ElementRef) -> String {
 
 /// `/jobseekers/job/some-slug-1782777` -> `1782777`.
 fn job_id_from_href(href: &str) -> Option<String> {
-    let id: String = href
-        .rsplit('-')
-        .next()?
-        .chars()
-        .take_while(char::is_ascii_digit)
-        .collect();
+    let id: String = href.rsplit('-').next()?.chars().take_while(char::is_ascii_digit).collect();
     (!id.is_empty()).then_some(id)
 }
 
 /// `2026-12-22 01:39:40` (UTC, no zone marker) -> RFC 3339.
 fn parse_utc_stamp(raw: &str) -> Option<String> {
-    let naive =
-        chrono::NaiveDateTime::parse_from_str(raw.trim(), "%Y-%m-%d %H:%M:%S").ok()?;
+    let naive = chrono::NaiveDateTime::parse_from_str(raw.trim(), "%Y-%m-%d %H:%M:%S").ok()?;
     Some(naive.and_utc().to_rfc3339())
 }
 
@@ -292,6 +285,24 @@ fn urlencode(s: &str) -> String {
             other => format!("%{other:02X}"),
         })
         .collect()
+}
+
+/// Text of an element with its `<br>` line breaks kept.
+///
+/// The posting is a single `<p>` whose structure lives entirely in `<br>`
+/// tags; `.text()` alone would run every bullet into one line and lose the
+/// shape a reader — and the model — relies on.
+fn block_text(el: ElementRef) -> String {
+    let mut out = String::new();
+    for node in el.descendants() {
+        match node.value() {
+            scraper::Node::Text(t) => out.push_str(&t.text),
+            scraper::Node::Element(e) if e.name() == "br" => out.push('\n'),
+            _ => {}
+        }
+    }
+
+    out.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n")
 }
 
 #[cfg(test)]
@@ -314,7 +325,11 @@ mod tests {
     #[test]
     fn reads_the_full_posting_from_the_job_page() {
         let d = OnlineJobsPh::default().parse_detail(DETAIL).expect("parse").expect("a posting");
-        assert!(d.description.contains("Making outbound calls to prospects"), "{:?}", d.description);
+        assert!(
+            d.description.contains("Making outbound calls to prospects"),
+            "{:?}",
+            d.description
+        );
         assert!(d.description.contains("Experience with sales and CRM"), "{:?}", d.description);
     }
 
@@ -339,7 +354,10 @@ mod tests {
     fn a_page_without_a_posting_is_none_not_an_empty_description() {
         // None means "could not read it"; an empty string would claim the
         // posting itself says nothing, and the caller must tell them apart.
-        assert_eq!(OnlineJobsPh::default().parse_detail("<html><body>nope</body></html>").unwrap(), None);
+        assert_eq!(
+            OnlineJobsPh::default().parse_detail("<html><body>nope</body></html>").unwrap(),
+            None
+        );
     }
 
     #[test]
@@ -413,10 +431,7 @@ mod tests {
 
     #[test]
     fn page_one_has_no_offset_segment() {
-        let f = SearchFilter {
-            keywords: "developer".into(),
-            ..Default::default()
-        };
+        let f = SearchFilter { keywords: "developer".into(), ..Default::default() };
         assert_eq!(
             OnlineJobsPh::default().search_url(&f, 1),
             "https://www.onlinejobs.ph/jobseekers/jobsearch?jobkeyword=developer"
@@ -425,10 +440,7 @@ mod tests {
 
     #[test]
     fn later_pages_use_a_result_offset() {
-        let f = SearchFilter {
-            keywords: "developer".into(),
-            ..Default::default()
-        };
+        let f = SearchFilter { keywords: "developer".into(), ..Default::default() };
         assert_eq!(
             OnlineJobsPh::default().search_url(&f, 3),
             "https://www.onlinejobs.ph/jobseekers/jobsearch/60?jobkeyword=developer"
@@ -467,35 +479,19 @@ mod tests {
 
     #[test]
     fn a_malformed_timestamp_is_dropped_not_guessed() {
-        assert_eq!(parse_utc_stamp("2026-12-22 01:39:40").as_deref(), Some("2026-12-22T01:39:40+00:00"));
+        assert_eq!(
+            parse_utc_stamp("2026-12-22 01:39:40").as_deref(),
+            Some("2026-12-22T01:39:40+00:00")
+        );
         assert_eq!(parse_utc_stamp("yesterday"), None);
         assert_eq!(parse_utc_stamp(""), None);
     }
 
     #[test]
     fn unrelated_html_yields_no_cards_rather_than_erroring() {
-        assert!(OnlineJobsPh::default().parse_cards("<html><body><p>hi</p></body></html>").unwrap().is_empty());
+        assert!(OnlineJobsPh::default()
+            .parse_cards("<html><body><p>hi</p></body></html>")
+            .unwrap()
+            .is_empty());
     }
-}
-
-/// Text of an element with its `<br>` line breaks kept.
-///
-/// The posting is a single `<p>` whose structure lives entirely in `<br>`
-/// tags; `.text()` alone would run every bullet into one line and lose the
-/// shape a reader — and the model — relies on.
-fn block_text(el: ElementRef) -> String {
-    let mut out = String::new();
-    for node in el.descendants() {
-        match node.value() {
-            scraper::Node::Text(t) => out.push_str(&t.text),
-            scraper::Node::Element(e) if e.name() == "br" => out.push('\n'),
-            _ => {}
-        }
-    }
-
-    out.lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n")
 }

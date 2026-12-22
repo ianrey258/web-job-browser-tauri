@@ -189,8 +189,7 @@ pub(crate) fn find_json(text: &str) -> Option<&str> {
     let trimmed = strip_reasoning(text).trim();
     for (i, _) in trimmed.char_indices().filter(|(_, c)| *c == '{' || *c == '[') {
         let rest = &trimmed[i..];
-        let mut stream =
-            serde_json::Deserializer::from_str(rest).into_iter::<serde_json::Value>();
+        let mut stream = serde_json::Deserializer::from_str(rest).into_iter::<serde_json::Value>();
         if let Some(Ok(_)) = stream.next() {
             return Some(&rest[..stream.byte_offset()]);
         }
@@ -221,10 +220,7 @@ mod tests {
         // so the first parseable JSON is an example, not the answer.
         let reply = "<think>I should reply like {\"rankings\":[]} — an example.\
                      </think>{\"rankings\":[{\"external_id\":\"9\",\"score\":70}]}";
-        assert_eq!(
-            find_json(reply),
-            Some(r#"{"rankings":[{"external_id":"9","score":70}]}"#)
-        );
+        assert_eq!(find_json(reply), Some(r#"{"rankings":[{"external_id":"9","score":70}]}"#));
     }
 
     #[test]
@@ -316,7 +312,8 @@ mod tests {
 
     #[test]
     fn cost_is_unknown_for_openai_compatible_endpoints() {
-        let usage = super::Usage { input_tokens: 1000, output_tokens: 1000, cached_input_tokens: 0 };
+        let usage =
+            super::Usage { input_tokens: 1000, output_tokens: 1000, cached_input_tokens: 0 };
         assert!(super::estimate_cost(Provider::OpenAi, "gpt-4o", &usage).is_none());
         assert!(super::estimate_cost(Provider::Anthropic, "some-future-model", &usage).is_none());
     }

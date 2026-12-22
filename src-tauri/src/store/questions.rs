@@ -14,10 +14,7 @@ pub async fn list(pool: &SqlitePool) -> Result<Vec<TemplateQuestion>> {
 /// Insert or update by (normalised question, scope). The apply pipeline calls
 /// this when the user answers a popup, so re-answering the same question has
 /// to overwrite rather than fail on the unique index.
-pub async fn upsert(
-    pool: &SqlitePool,
-    q: &NewTemplateQuestion,
-) -> Result<TemplateQuestion> {
+pub async fn upsert(pool: &SqlitePool, q: &NewTemplateQuestion) -> Result<TemplateQuestion> {
     let ts = now();
     Ok(sqlx::query_as::<_, TemplateQuestion>(
         "INSERT INTO template_question
@@ -42,9 +39,6 @@ pub async fn upsert(
 }
 
 pub async fn delete(pool: &SqlitePool, id: i64) -> Result<()> {
-    sqlx::query("DELETE FROM template_question WHERE id = ?")
-        .bind(id)
-        .execute(pool)
-        .await?;
+    sqlx::query("DELETE FROM template_question WHERE id = ?").bind(id).execute(pool).await?;
     Ok(())
 }

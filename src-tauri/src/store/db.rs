@@ -22,10 +22,7 @@ impl Db {
             // WAL lets the UI read while a long extraction writes.
             .journal_mode(SqliteJournalMode::Wal);
 
-        let pool = SqlitePoolOptions::new()
-            .max_connections(5)
-            .connect_with(options)
-            .await?;
+        let pool = SqlitePoolOptions::new().max_connections(5).connect_with(options).await?;
 
         sqlx::migrate!("./migrations").run(&pool).await?;
 
@@ -199,9 +196,7 @@ pub mod tests {
 
         // A site-scoped answer is a separate row, which is what the
         // COALESCE(site_scope,'') index exists to allow.
-        questions::upsert(db.pool(), &q("Expected rate?", "$40/hr", Some("upwork")))
-            .await
-            .unwrap();
+        questions::upsert(db.pool(), &q("Expected rate?", "$40/hr", Some("upwork"))).await.unwrap();
         assert_eq!(questions::list(db.pool()).await.unwrap().len(), 2);
     }
 }

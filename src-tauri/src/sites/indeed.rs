@@ -234,15 +234,15 @@ fn millis_to_utc(ms: i64) -> Option<String> {
 /// so only the hours entries map to this app's vocabulary.
 fn job_type_of(types: &[String]) -> Option<String> {
     types.iter().find_map(|t| {
-        Some(match t.trim() {
+        let hours = match t.trim() {
             "Full-time" => "full-time",
             "Part-time" => "part-time",
             "Contract" | "Temporary" | "Contract/Temp" => "contract",
             "Internship" => "internship",
             "Casual" => "casual",
             _ => return None,
-        })
-        .map(str::to_string)
+        };
+        Some(hours.to_string())
     })
 }
 
@@ -329,19 +329,13 @@ mod tests {
     #[test]
     fn a_date_beyond_the_relative_label_is_still_exact() {
         // "30+ days ago" on the page; the JSON knows it was 2026-07-23.
-        let c = cards()
-            .into_iter()
-            .find(|c| c.external_id == "c5cb599f707f6da1")
-            .expect("posting");
+        let c = cards().into_iter().find(|c| c.external_id == "c5cb599f707f6da1").expect("posting");
         assert!(c.posted_at.as_deref().unwrap().starts_with("2026-07-23"), "{:?}", c.posted_at);
     }
 
     #[test]
     fn salary_is_kept_as_the_site_writes_it() {
-        let c = cards()
-            .into_iter()
-            .find(|c| c.external_id == "17b7fa707d83b6c1")
-            .expect("posting");
+        let c = cards().into_iter().find(|c| c.external_id == "17b7fa707d83b6c1").expect("posting");
         assert_eq!(c.salary_text.as_deref(), Some("PHP 16,000 - PHP 17,000 a week"));
     }
 

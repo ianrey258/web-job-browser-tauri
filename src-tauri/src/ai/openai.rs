@@ -18,11 +18,7 @@ pub struct OpenAiClient {
 
 impl OpenAiClient {
     pub fn new(api_key: String, base_url: &str) -> Self {
-        Self {
-            http: reqwest::Client::new(),
-            api_key,
-            base_url: normalise_base_url(base_url),
-        }
+        Self { http: reqwest::Client::new(), api_key, base_url: normalise_base_url(base_url) }
     }
 
     pub async fn complete(&self, model: &str, req: &Completion) -> Result<CompletionResult> {
@@ -67,8 +63,9 @@ impl OpenAiClient {
             });
         }
 
-        let parsed: serde_json::Value = serde_json::from_str(&text)
-            .map_err(|e| AppError::Other(format!("unreadable response from {}: {e}", self.base_url)))?;
+        let parsed: serde_json::Value = serde_json::from_str(&text).map_err(|e| {
+            AppError::Other(format!("unreadable response from {}: {e}", self.base_url))
+        })?;
 
         let message = &parsed["choices"][0]["message"];
         let content = message["content"].as_str().unwrap_or_default();
@@ -119,16 +116,13 @@ impl OpenAiClient {
             });
         }
 
-        let parsed: serde_json::Value = serde_json::from_str(&body)
-            .map_err(|e| AppError::Other(format!("unreadable response from {}: {e}", self.base_url)))?;
+        let parsed: serde_json::Value = serde_json::from_str(&body).map_err(|e| {
+            AppError::Other(format!("unreadable response from {}: {e}", self.base_url))
+        })?;
 
         let mut available_models: Vec<String> = parsed["data"]
             .as_array()
-            .map(|rows| {
-                rows.iter()
-                    .filter_map(|m| m["id"].as_str().map(str::to_string))
-                    .collect()
-            })
+            .map(|rows| rows.iter().filter_map(|m| m["id"].as_str().map(str::to_string)).collect())
             .unwrap_or_default();
 
         // OpenAI returns these in creation order, which puts ancient models
@@ -167,9 +161,6 @@ mod tests {
 
     #[test]
     fn leaves_a_clean_url_alone() {
-        assert_eq!(
-            normalise_base_url("http://localhost:11434/v1"),
-            "http://localhost:11434/v1"
-        );
+        assert_eq!(normalise_base_url("http://localhost:11434/v1"), "http://localhost:11434/v1");
     }
 }

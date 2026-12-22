@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Setup and troubleshooting
+    url: https://github.com/ianrey258/web-job-browser-tauri#troubleshooting
+    about: The browser not starting, a ranking cut off, bot challenges and Google sign-in are covered in the README.

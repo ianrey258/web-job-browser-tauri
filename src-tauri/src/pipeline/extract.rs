@@ -87,11 +87,7 @@ pub async fn run(
 /// that holds no text layer (a scan), rather than
 /// writing their raw bytes into the prompt as mojibake.
 async fn read_text_file(path: &Path) -> std::result::Result<Option<String>, AppError> {
-    let ext = path
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or_default()
-        .to_ascii_lowercase();
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
 
     match ext.as_str() {
         "txt" | "md" | "markdown" | "text" | "json" | "csv" => {
@@ -102,10 +98,9 @@ async fn read_text_file(path: &Path) -> std::result::Result<Option<String>, AppE
             let bytes = tokio::fs::read(path).await?;
             // Parsing is CPU-bound and a long CV can take a moment; keep it
             // off the async runtime's worker.
-            let text =
-                tokio::task::spawn_blocking(move || super::docs::extract_docx(&bytes))
-                    .await
-                    .map_err(|e| AppError::Other(e.to_string()))??;
+            let text = tokio::task::spawn_blocking(move || super::docs::extract_docx(&bytes))
+                .await
+                .map_err(|e| AppError::Other(e.to_string()))??;
             Ok(Some(text))
         }
         "pdf" => {

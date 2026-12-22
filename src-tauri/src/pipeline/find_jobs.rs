@@ -99,10 +99,7 @@ pub async fn run(
 
     // The login probe is informational: on onlinejobs.ph the listing is
     // public, and only applying needs a session.
-    report.logged_in = browser
-        .probe_bool(adapter.logged_in_probe())
-        .await
-        .unwrap_or(false);
+    report.logged_in = browser.probe_bool(adapter.logged_in_probe()).await.unwrap_or(false);
 
     if adapter.flags_applied_cards() {
         report.applied_tagged = Some(0);
@@ -207,9 +204,7 @@ fn apply_job_type_filter(
 }
 
 fn parse_rfc3339(s: &str) -> Option<chrono::DateTime<chrono::Utc>> {
-    chrono::DateTime::parse_from_rfc3339(s)
-        .ok()
-        .map(|d| d.with_timezone(&chrono::Utc))
+    chrono::DateTime::parse_from_rfc3339(s).ok().map(|d| d.with_timezone(&chrono::Utc))
 }
 
 #[cfg(test)]
@@ -239,11 +234,8 @@ mod tests {
     #[test]
     fn no_filter_keeps_everything_including_undated() {
         let mut r = FindJobsReport::default();
-        let kept = apply_date_filter(
-            vec![card("1", Some(&ago(400))), card("2", None)],
-            None,
-            &mut r,
-        );
+        let kept =
+            apply_date_filter(vec![card("1", Some(&ago(400))), card("2", None)], None, &mut r);
         assert_eq!(kept.len(), 2);
         assert_eq!(r.dropped_unknown_date, 0);
     }

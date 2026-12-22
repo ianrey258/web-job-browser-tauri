@@ -7,8 +7,8 @@
 
 use crate::ai::{AiClient, Completion};
 use crate::error::{AppError, Result};
-use crate::sites::selectors::Overrides;
 use crate::sites::adapter_with;
+use crate::sites::selectors::Overrides;
 use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 
@@ -94,9 +94,8 @@ pub async fn run(
         )
         .await?;
 
-    let parsed: Suggestions = serde_json::from_str(&result.text).map_err(|e| {
-        AppError::Other(format!("the model's selector list did not parse: {e}"))
-    })?;
+    let parsed: Suggestions = serde_json::from_str(&result.text)
+        .map_err(|e| AppError::Other(format!("the model's selector list did not parse: {e}")))?;
 
     // Parsed only now: `Html` is not `Send`, so holding one across the
     // request above would make this whole future unusable as a command.

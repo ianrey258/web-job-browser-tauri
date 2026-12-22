@@ -4,19 +4,15 @@ use crate::store::models::{NewProfileSource, Profile, ProfileSource};
 use sqlx::SqlitePool;
 
 pub async fn active(pool: &SqlitePool) -> Result<Option<Profile>> {
-    Ok(
-        sqlx::query_as::<_, Profile>("SELECT * FROM profile WHERE is_active = 1")
-            .fetch_optional(pool)
-            .await?,
-    )
+    Ok(sqlx::query_as::<_, Profile>("SELECT * FROM profile WHERE is_active = 1")
+        .fetch_optional(pool)
+        .await?)
 }
 
 pub async fn list(pool: &SqlitePool) -> Result<Vec<Profile>> {
-    Ok(
-        sqlx::query_as::<_, Profile>("SELECT * FROM profile ORDER BY created_at")
-            .fetch_all(pool)
-            .await?,
-    )
+    Ok(sqlx::query_as::<_, Profile>("SELECT * FROM profile ORDER BY created_at")
+        .fetch_all(pool)
+        .await?)
 }
 
 /// Creates a profile and makes it active. The first profile has to become
@@ -65,10 +61,7 @@ pub async fn set_active(pool: &SqlitePool, id: i64) -> Result<()> {
 }
 
 pub async fn delete(pool: &SqlitePool, id: i64) -> Result<()> {
-    sqlx::query("DELETE FROM profile WHERE id = ?")
-        .bind(id)
-        .execute(pool)
-        .await?;
+    sqlx::query("DELETE FROM profile WHERE id = ?").bind(id).execute(pool).await?;
     Ok(())
 }
 
@@ -108,9 +101,6 @@ pub async fn add_source(
 }
 
 pub async fn delete_source(pool: &SqlitePool, id: i64) -> Result<()> {
-    sqlx::query("DELETE FROM profile_source WHERE id = ?")
-        .bind(id)
-        .execute(pool)
-        .await?;
+    sqlx::query("DELETE FROM profile_source WHERE id = ?").bind(id).execute(pool).await?;
     Ok(())
 }

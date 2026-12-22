@@ -1,7 +1,6 @@
 use crate::ai::{
     anthropic::AnthropicClient, claude_code::ClaudeCodeClient, openai::OpenAiClient, AiClient,
-    ConnectionCheck, Provider,
-    DEFAULT_ANTHROPIC_MODEL, DEFAULT_OPENAI_BASE_URL,
+    ConnectionCheck, Provider, DEFAULT_ANTHROPIC_MODEL, DEFAULT_OPENAI_BASE_URL,
 };
 use crate::error::{AppError, Result};
 use crate::store::settings;
@@ -72,8 +71,7 @@ pub async fn settings_get(state: State<'_, AppState>) -> Result<SettingsView> {
             .await?
             .unwrap_or_else(|| DEFAULT_ANTHROPIC_MODEL.to_string()),
         claude_code_path: settings::get(pool, KEY_CLAUDE_CODE_PATH).await?.unwrap_or_default(),
-        claude_code_found: crate::ai::claude_code::discover()
-            .map(|p| p.display().to_string()),
+        claude_code_found: crate::ai::claude_code::discover().map(|p| p.display().to_string()),
         openai_base_url: settings::get(pool, KEY_OPENAI_BASE_URL)
             .await?
             .filter(|u| !u.is_empty())
@@ -90,12 +88,7 @@ pub async fn settings_get(state: State<'_, AppState>) -> Result<SettingsView> {
 
 #[tauri::command]
 pub async fn settings_set_provider(provider: String, state: State<'_, AppState>) -> Result<()> {
-    settings::set(
-        state.db.pool(),
-        KEY_PROVIDER,
-        Provider::parse(&provider).as_str(),
-    )
-    .await
+    settings::set(state.db.pool(), KEY_PROVIDER, Provider::parse(&provider).as_str()).await
 }
 
 #[tauri::command]
@@ -114,18 +107,12 @@ pub async fn settings_set_model(
 
 /// Where the `claude` binary is. Empty means "find it".
 #[tauri::command]
-pub async fn settings_set_claude_code_path(
-    path: String,
-    state: State<'_, AppState>,
-) -> Result<()> {
+pub async fn settings_set_claude_code_path(path: String, state: State<'_, AppState>) -> Result<()> {
     settings::set(state.db.pool(), KEY_CLAUDE_CODE_PATH, path.trim()).await
 }
 
 #[tauri::command]
-pub async fn settings_set_openai_base_url(
-    url: String,
-    state: State<'_, AppState>,
-) -> Result<()> {
+pub async fn settings_set_openai_base_url(url: String, state: State<'_, AppState>) -> Result<()> {
     let url = url.trim();
     // Empty means "use the default", which settings_get resolves on read.
     settings::set(state.db.pool(), KEY_OPENAI_BASE_URL, url).await
@@ -136,18 +123,10 @@ pub async fn settings_set_browser_path(
     path: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<()> {
-    settings::set(
-        state.db.pool(),
-        KEY_BROWSER_PATH,
-        path.as_deref().unwrap_or(""),
-    )
-    .await?;
+    settings::set(state.db.pool(), KEY_BROWSER_PATH, path.as_deref().unwrap_or("")).await?;
     // Keep the live browser manager in step so the next launch uses it
     // without an app restart.
-    state
-        .browser
-        .set_browser_override(path.filter(|p| !p.is_empty()).map(Into::into))
-        .await;
+    state.browser.set_browser_override(path.filter(|p| !p.is_empty()).map(Into::into)).await;
     Ok(())
 }
 

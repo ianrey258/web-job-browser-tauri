@@ -1,0 +1,90 @@
+name: Bug report
+description: Something does not work the way it says it does.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Before you paste anything:** logs, captured pages and screenshots
+        from this app can contain your email address, session cookies, CSRF
+        tokens and your API key. Please read what you are pasting and remove
+        anything personal. A redacted report is more useful than none.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, and what the app did instead.
+      placeholder: |
+        1. Opened the Jobs panel and pressed Find jobs on JobStreet
+        2. It reported 0 new jobs
+        3. The browser window clearly showed results
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: From the installer filename, or `version` in src-tauri/tauri.conf.json.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: provider
+    attributes:
+      label: AI provider
+      description: Leave blank if the problem has nothing to do with ranking.
+      options:
+        - Not relevant
+        - Claude (API key)
+        - OpenAI-compatible
+        - Claude Code (local)
+
+  - type: dropdown
+    id: site
+    attributes:
+      label: Which job site
+      description: Leave blank if the problem is not site-specific.
+      options:
+        - Not relevant
+        - onlinejobs.ph
+        - JobStreet PH
+        - Indeed PH
+
+  - type: textarea
+    id: error
+    attributes:
+      label: The exact error message
+      description: Copy it in full. **Remove any key, token or email first.**
+      render: text
+
+  - type: textarea
+    id: activity
+    attributes:
+      label: The matching entry from the Activity panel
+      description: >
+        Open Activity, find the run that failed, press "details" and paste the
+        JSON. It carries the counts and settings for that run. **Check it for
+        personal data before pasting.**
+      render: json

@@ -171,17 +171,9 @@ impl SiteAdapter for JobStreet {
                     .next()
                     .map(text_of)
                     .and_then(|t| relative_to_utc(&t)),
-                salary_text: card
-                    .select(&salary_sel)
-                    .next()
-                    .map(text_of)
-                    .filter(|s| !s.is_empty()),
+                salary_text: card.select(&salary_sel).next().map(text_of).filter(|s| !s.is_empty()),
                 job_type: card.select(&p_sel).find_map(|p| job_type_from(&text_of(p))),
-                snippet: card
-                    .select(&snippet_sel)
-                    .next()
-                    .map(text_of)
-                    .filter(|s| !s.is_empty()),
+                snippet: card.select(&snippet_sel).next().map(text_of).filter(|s| !s.is_empty()),
                 tags,
                 // SEEK renders this icon on a card you have applied to. It
                 // is only ever read as a positive: a missing icon means
@@ -301,10 +293,7 @@ mod tests {
         assert_eq!(c.external_id, "96603808");
         assert_eq!(c.title, "Front-End Developer");
         assert_eq!(c.url, "https://ph.jobstreet.com/job/96603808");
-        assert_eq!(
-            c.employer.as_deref(),
-            Some("MONOCRETE CONSTRUCTION PHILIPPINES, INC.")
-        );
+        assert_eq!(c.employer.as_deref(), Some("MONOCRETE CONSTRUCTION PHILIPPINES, INC."));
         assert_eq!(c.job_type.as_deref(), Some("full-time"));
         assert!(c.tags.iter().any(|t| t.contains("Metro Manila")));
         assert!(c.snippet.as_deref().unwrap().starts_with("Proficient understanding"));
@@ -441,6 +430,9 @@ mod tests {
 
     #[test]
     fn unrelated_html_yields_no_cards_rather_than_erroring() {
-        assert!(JobStreet::default().parse_cards("<html><body><p>hi</p></body></html>").unwrap().is_empty());
+        assert!(JobStreet::default()
+            .parse_cards("<html><body><p>hi</p></body></html>")
+            .unwrap()
+            .is_empty());
     }
 }

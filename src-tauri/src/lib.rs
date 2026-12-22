@@ -51,22 +51,15 @@ pub fn run() {
                 let browser = BrowserManager::new(profile_dir);
                 // Re-apply the saved browser override so a configured path
                 // survives a restart without the user re-picking it.
-                if let Some(path) = store::settings::get(
-                    db.pool(),
-                    commands::settings::KEY_BROWSER_PATH,
-                )
-                .await?
-                .filter(|p| !p.is_empty())
+                if let Some(path) =
+                    store::settings::get(db.pool(), commands::settings::KEY_BROWSER_PATH)
+                        .await?
+                        .filter(|p| !p.is_empty())
                 {
                     browser.set_browser_override(Some(path.into())).await;
                 }
 
-                Ok::<_, error::AppError>(AppState {
-                    browser,
-                    db,
-                    capture_dir,
-                    scratch_dir,
-                })
+                Ok::<_, error::AppError>(AppState { browser, db, capture_dir, scratch_dir })
             })?;
 
             app.manage(state);

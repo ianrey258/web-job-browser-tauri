@@ -5,11 +5,9 @@ use sqlx::SqlitePool;
 use std::path::Path;
 
 pub async fn list(pool: &SqlitePool) -> Result<Vec<Document>> {
-    Ok(
-        sqlx::query_as::<_, Document>("SELECT * FROM document ORDER BY created_at")
-            .fetch_all(pool)
-            .await?,
-    )
+    Ok(sqlx::query_as::<_, Document>("SELECT * FROM document ORDER BY created_at")
+        .fetch_all(pool)
+        .await?)
 }
 
 pub async fn add(pool: &SqlitePool, label: &str, path: &str) -> Result<Document> {
@@ -55,9 +53,6 @@ pub async fn set_default_resume(pool: &SqlitePool, id: i64) -> Result<()> {
 }
 
 pub async fn delete(pool: &SqlitePool, id: i64) -> Result<()> {
-    sqlx::query("DELETE FROM document WHERE id = ?")
-        .bind(id)
-        .execute(pool)
-        .await?;
+    sqlx::query("DELETE FROM document WHERE id = ?").bind(id).execute(pool).await?;
     Ok(())
 }

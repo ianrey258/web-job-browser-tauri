@@ -1,11 +1,13 @@
 use crate::error::Result;
 use crate::pipeline::fetch_detail::{self, DetailReport};
-use crate::pipeline::repair_selectors::{self, RepairReport};
 use crate::pipeline::find_jobs::{self, FindJobsReport};
-use crate::sites::{all_sites, SearchFilter, SiteInfo};
 use crate::pipeline::rank_jobs::{self, RankReport};
+use crate::pipeline::repair_selectors::{self, RepairReport};
+use crate::sites::{all_sites, SearchFilter, SiteInfo};
 use crate::store::selectors as store_selectors;
-use crate::store::{activity, ai_log, ai_log::AiSpend, jobs, models::Job, models::ScoredJob, profile, scores};
+use crate::store::{
+    activity, ai_log, ai_log::AiSpend, jobs, models::Job, models::ScoredJob, profile, scores,
+};
 use crate::AppState;
 use tauri::State;
 
@@ -89,16 +91,9 @@ pub async fn jobs_rank(
     state: State<'_, AppState>,
 ) -> Result<RankReport> {
     let outcome = async {
-    let (client, model) = crate::commands::settings::ai_client(&state).await?;
-    rank_jobs::run(
-        &client,
-        &model,
-        &state.browser,
-        state.db.pool(),
-        &site,
-        limit.unwrap_or(60),
-    )
-    .await
+        let (client, model) = crate::commands::settings::ai_client(&state).await?;
+        rank_jobs::run(&client, &model, &state.browser, state.db.pool(), &site, limit.unwrap_or(60))
+            .await
     }
     .await;
 
@@ -179,10 +174,7 @@ pub async fn ai_spend(state: State<'_, AppState>) -> Result<AiSpend> {
 /// Nothing is stored: the proposals come back with their match counts and
 /// the user decides.
 #[tauri::command]
-pub async fn selectors_diagnose(
-    site: String,
-    state: State<'_, AppState>,
-) -> Result<RepairReport> {
+pub async fn selectors_diagnose(site: String, state: State<'_, AppState>) -> Result<RepairReport> {
     let (client, model) = crate::commands::settings::ai_client(&state).await?;
     let (html, url) = state.browser.current_html(None).await?;
 
@@ -231,15 +223,8 @@ pub async fn selectors_apply(
     verified_matches: i64,
     state: State<'_, AppState>,
 ) -> Result<()> {
-    store_selectors::save(
-        state.db.pool(),
-        &site,
-        &field,
-        &selector,
-        &replaced,
-        verified_matches,
-    )
-    .await?;
+    store_selectors::save(state.db.pool(), &site, &field, &selector, &replaced, verified_matches)
+        .await?;
     activity::record::<()>(
         state.db.pool(),
         "repair",
@@ -305,13 +290,7 @@ pub async fn job_detail(
     state: State<'_, AppState>,
 ) -> Result<DetailReport> {
     let outcome = async {
-    fetch_detail::run(
-        &state.browser,
-        state.db.pool(),
-        job_id,
-        refresh.unwrap_or(false),
-    )
-    .await
+        fetch_detail::run(&state.browser, state.db.pool(), job_id, refresh.unwrap_or(false)).await
     }
     .await;
 

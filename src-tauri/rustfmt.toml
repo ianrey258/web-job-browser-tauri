@@ -1,0 +1,4 @@
+# Matches the style the codebase was written in: a struct literal or call
+# chain that fits on one line stays on one line, up to the full width.
+# Captured here rather than reformatting every file to a default nobody chose.
+use_small_heuristics = "Max"

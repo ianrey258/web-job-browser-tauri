@@ -16,10 +16,7 @@ pub async fn mark_from_site(
     applied_at: Option<&str>,
 ) -> Result<()> {
     let Some(status) = status else {
-        sqlx::query("DELETE FROM application WHERE job_id = ?")
-            .bind(job_id)
-            .execute(pool)
-            .await?;
+        sqlx::query("DELETE FROM application WHERE job_id = ?").bind(job_id).execute(pool).await?;
         return Ok(());
     };
 

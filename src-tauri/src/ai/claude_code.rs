@@ -138,8 +138,17 @@ impl ClaudeCodeClient {
         // Everything left after --restricted. This app only ever needs text
         // back; it never wants the agent touching anything.
         for tool in [
-            "Read", "Write", "Edit", "NotebookEdit", "Glob", "Grep", "Task", "WebSearch",
-            "WebFetch", "TodoWrite", "Artifact",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "Glob",
+            "Grep",
+            "Task",
+            "WebSearch",
+            "WebFetch",
+            "TodoWrite",
+            "Artifact",
         ] {
             cmd.arg("--disallowed-tools").arg(tool);
         }
@@ -243,11 +252,7 @@ impl ClaudeCodeClient {
             cache_creation_input_tokens: 0,
         });
 
-        let text = if req.json_schema.is_some() {
-            extract_json(&text).to_string()
-        } else {
-            text
-        };
+        let text = if req.json_schema.is_some() { extract_json(&text).to_string() } else { text };
 
         Ok(CompletionResult {
             text,
@@ -363,9 +368,7 @@ pub fn discover() -> Option<PathBuf> {
 
     // A desktop app launched from a menu often inherits a short PATH that
     // omits the per-user bin directories the installers use.
-    let home = PathBuf::from(
-        std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?,
-    );
+    let home = PathBuf::from(std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?);
     let extra = [
         home.join(".local/bin"),
         home.join(".claude/local"),

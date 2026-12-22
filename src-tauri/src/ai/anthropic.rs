@@ -16,10 +16,7 @@ pub struct AnthropicClient {
 
 impl AnthropicClient {
     pub fn new(api_key: String) -> Self {
-        Self {
-            http: reqwest::Client::new(),
-            api_key,
-        }
+        Self { http: reqwest::Client::new(), api_key }
     }
 
     pub async fn complete(&self, model: &str, req: &Completion) -> Result<CompletionResult> {
@@ -82,10 +79,7 @@ impl AnthropicClient {
         let content = parsed["content"]
             .as_array()
             .and_then(|blocks| {
-                blocks
-                    .iter()
-                    .find(|b| b["type"] == "text")
-                    .and_then(|b| b["text"].as_str())
+                blocks.iter().find(|b| b["type"] == "text").and_then(|b| b["text"].as_str())
             })
             .unwrap_or_default();
 
@@ -139,11 +133,7 @@ impl AnthropicClient {
 
         let available_models: Vec<String> = parsed["data"]
             .as_array()
-            .map(|rows| {
-                rows.iter()
-                    .filter_map(|m| m["id"].as_str().map(str::to_string))
-                    .collect()
-            })
+            .map(|rows| rows.iter().filter_map(|m| m["id"].as_str().map(str::to_string)).collect())
             .unwrap_or_default();
 
         Ok(ConnectionCheck {

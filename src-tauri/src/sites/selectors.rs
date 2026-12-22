@@ -25,7 +25,10 @@ pub fn resolve<T: serde::de::DeserializeOwned>(bundled: &str, overrides: &Overri
             if map.contains_key(key) {
                 map.insert(key.clone(), serde_json::Value::String(selector.clone()));
             } else {
-                tracing::warn!(key, "ignoring a repair for a selector this adapter has no field for");
+                tracing::warn!(
+                    key,
+                    "ignoring a repair for a selector this adapter has no field for"
+                );
             }
         }
     }
@@ -40,9 +43,7 @@ pub fn defaults(bundled: &str) -> Overrides {
         .ok()
         .and_then(|v| v.as_object().cloned())
         .map(|m| {
-            m.into_iter()
-                .filter_map(|(k, v)| v.as_str().map(|s| (k, s.to_string())))
-                .collect()
+            m.into_iter().filter_map(|(k, v)| v.as_str().map(|s| (k, s.to_string()))).collect()
         })
         .unwrap_or_default()
 }
