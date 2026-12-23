@@ -1,0 +1,19 @@
+# Every platform must check this repository out byte-for-byte identically.
+#
+# sqlx::migrate! hashes each migration file's raw bytes and stores that hash
+# in the database it creates. GitHub's windows runners set core.autocrlf=true,
+# so a release built there embedded CRLF migrations whose checksums no longer
+# matched the LF ones already recorded in an existing database -- the app then
+# refused to start, with no message, because the failure happens before there
+# is a window to show one in.
+#
+# Normalising on checkout, not just in the index, is what keeps the Windows
+# and Linux builds of the same tag interchangeable.
+* text=auto eol=lf
+
+# Binary payloads git must never translate.
+*.png   binary
+*.ico   binary
+*.icns  binary
+*.pdf   binary
+*.docx  binary

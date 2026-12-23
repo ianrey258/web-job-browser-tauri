@@ -17,6 +17,12 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
+# A startup failure happens before there is a window to report it in, and the
+# Windows release has no console to print to. rfd draws a native dialog without
+# needing Tauri's event loop, which the dialog plugin's blocking API does.
+# These are the features tauri-plugin-dialog already selects, so declaring it
+# directly adds no build.
+rfd = { version = "0.18", default-features = false, features = ["common-controls-v6"] }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

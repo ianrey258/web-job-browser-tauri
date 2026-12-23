@@ -45,6 +45,8 @@ export function Sidebar({ collapsed, active, onToggle, onSelect }: Props) {
         >
           {collapsed ? "»" : "«"}
         </button>
+        {/* The same mark the window and the installer carry. */}
+        <img src="/logo.png" alt="" width={18} height={18} className="shrink-0 rounded" />
         {!collapsed && (
           <span className="truncate text-xs font-semibold tracking-wide text-[var(--color-ink-muted)] uppercase">
             Job Browser

@@ -23,6 +23,63 @@ pub struct AppState {
     pub scratch_dir: std::path::PathBuf,
 }
 
+/// Set as soon as the path is known, so a crash can still say where it wrote
+/// the details.
+static DATA_DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+/// Only the first crash opens a dialog. A panicking loop should not bury the
+/// screen in them.
+static DIALOG_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A release build on Windows is linked without a console, so a panic prints
+/// to a stderr that goes nowhere and the process simply vanishes -- which is
+/// indistinguishable from the app never launching. This writes the reason
+/// somewhere it can be read, and shows it.
+///
+/// Startup is the case that needs this most: Tauri runs the setup hook inside
+/// the event loop and panics if it fails, so it happens before there is a
+/// window to report it in.
+fn report_crash(err: &dyn std::fmt::Display) {
+    tracing::error!(%err, "fatal");
+
+    let mut wrote = String::new();
+    if let Some(dir) = DATA_DIR.get() {
+        let path = dir.join("crash.log");
+        let body = format!("{}\n{err}\n", store::db::now());
+        if std::fs::create_dir_all(dir).is_ok() && std::fs::write(&path, body).is_ok() {
+            wrote = format!("\n\nWritten to:\n{}", path.display());
+        }
+    }
+
+    // A dialog needs something to draw on, and only the first one is useful.
+    let headless = cfg!(unix)
+        && std::env::var_os("DISPLAY").is_none()
+        && std::env::var_os("WAYLAND_DISPLAY").is_none();
+    if !headless && !DIALOG_SHOWN.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        rfd::MessageDialog::new()
+            .set_level(rfd::MessageLevel::Error)
+            .set_title("AI Job Browser could not start")
+            .set_description(format!("{err}{wrote}"))
+            .show();
+    }
+}
+
+/// Reports panics through [`report_crash`] before handing them to the default
+/// hook, which still writes the backtrace for anyone running from a terminal.
+fn install_crash_reporter() {
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let payload = info
+            .payload()
+            .downcast_ref::<&str>()
+            .map(|s| (*s).to_owned())
+            .or_else(|| info.payload().downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "panicked with no message".to_owned());
+        report_crash(&payload);
+        previous(info);
+    }));
+}
+
 pub fn run() {
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -31,11 +88,14 @@ pub fn run() {
         )
         .init();
 
+    install_crash_reporter();
+
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let data_dir = app.path().app_local_data_dir()?;
+            let _ = DATA_DIR.set(data_dir.clone());
 
             // The browser profile lives under the app's own data directory so
             // the user's personal Chrome profile is never touched, and so the
@@ -118,8 +178,15 @@ pub fn run() {
             commands::jobs::ai_spend,
             commands::jobs::jobs_open,
         ])
-        .build(tauri::generate_context!())
-        .expect("failed to build the application");
+        .build(tauri::generate_context!());
+
+    let app = match app {
+        Ok(app) => app,
+        Err(err) => {
+            report_crash(&err);
+            std::process::exit(1);
+        }
+    };
 
     app.run(|handle, event| {
         // Without this the spawned browser outlives the cockpit and keeps a

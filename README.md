@@ -238,6 +238,40 @@ the search stops finding jobs. See
 
 ## Troubleshooting
 
+### The app closes immediately on launch
+
+The window never appears, and nothing is reported. Tauri runs the setup
+hook inside the event loop and panics if it fails, so the failure lands
+before there is a window to show it in -- and the Windows release is linked
+without a console, so the message printed to stderr goes nowhere.
+
+**Look here first:**
+
+```
+%LOCALAPPDATA%\com.ianrey258.webjobbrowser\crash.log
+```
+
+The app now also shows a native dialog with the same text, so a silent exit
+should not happen again. The log is written even when no display is
+available, and it covers any panic, not only startup.
+
+**The cause in v0.1.0 was line endings.** `sqlx` hashes each migration
+file's raw bytes and stores that hash in the database it creates. GitHub's
+windows runners default to `core.autocrlf=true`, so the released build
+embedded CRLF migrations whose checksums no longer matched the LF ones
+already recorded by a local dev build:
+
+> *database migration failed: migration 1 was previously applied but has
+> been modified*
+
+The SQL was byte-identical apart from the line endings. `.gitattributes`
+now pins the whole repository to LF on checkout, which keeps the Windows and
+Linux builds of a tag interchangeable, and a test fails if any migration is
+ever built with CR bytes in it.
+
+Your data was never at risk: the database and the browser profile survive
+this untouched, and reinstalling does not remove them.
+
 ### The browser will not start
 
 > *the browser did not expose a debugging port…*

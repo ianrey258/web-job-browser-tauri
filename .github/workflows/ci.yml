@@ -15,6 +15,35 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # The release builds on windows, where git defaults to core.autocrlf=true.
+  # sqlx hashes each migration file's raw bytes and stores that hash in the
+  # database it creates, so a CRLF checkout ships a binary that cannot open a
+  # database an LF build made -- v0.1.0 did exactly that and closed instantly
+  # on launch. Only a windows checkout can show what the release will embed;
+  # a linux one is always LF and proves nothing, which is why this job does
+  # not share a runner with the others.
+  line-endings:
+    name: Line endings
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Migrations must check out as LF
+        shell: pwsh
+        run: |
+          $bad = @()
+          foreach ($f in Get-ChildItem src-tauri/migrations -Filter *.sql) {
+            if ([System.IO.File]::ReadAllBytes($f.FullName) -contains 13) {
+              $bad += $f.Name
+            }
+          }
+          if ($bad.Count -gt 0) {
+            Write-Output "::error::CRLF line endings in: $($bad -join ', ')"
+            Write-Output "Check that .gitattributes still pins this repository to LF."
+            exit 1
+          }
+          Write-Output "All $((Get-ChildItem src-tauri/migrations -Filter *.sql).Count) migrations are LF."
+
   frontend:
     name: Frontend
     runs-on: ubuntu-22.04

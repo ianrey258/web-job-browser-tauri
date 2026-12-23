@@ -55,6 +55,26 @@ pub mod tests {
         (db, guard)
     }
 
+    /// sqlx hashes each migration's raw bytes and stores that hash in the
+    /// database it creates, so a CRLF checkout and an LF checkout of the same
+    /// commit disagree about every checksum. v0.1.0 shipped that way: GitHub's
+    /// windows runners default to core.autocrlf=true, and the released app
+    /// refused to open the database its own dev build had made -- closing
+    /// instantly, with no message, because setup fails before there is a
+    /// window to show one in. `.gitattributes` pins the endings; this fails on
+    /// whatever platform builds it if that protection is ever lost.
+    #[test]
+    fn migrations_have_no_carriage_returns() {
+        for m in sqlx::migrate!("./migrations").iter() {
+            assert!(
+                !m.sql.contains('\r'),
+                "migration {} ({}) was checked out with CRLF endings",
+                m.version,
+                m.description
+            );
+        }
+    }
+
     pub mod tempdir {
         use std::path::{Path, PathBuf};
 

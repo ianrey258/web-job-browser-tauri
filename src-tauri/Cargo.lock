@@ -5772,6 +5772,7 @@ dependencies = [
  "pdf-extract",
  "quick-xml 0.43.0",
  "reqwest",
+ "rfd",
  "scraper",
  "serde",
  "serde_json",
